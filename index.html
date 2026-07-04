@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NODE/62 — Team Formation Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0A0E1E;
+    --bg-panel: #121A33;
+    --bg-panel-2: #0F1730;
+    --line: #262F55;
+    --line-soft: #1B2245;
+    --text: #E9EDFB;
+    --text-dim: #8C96C7;
+    --accent: #4FE3D0;
+    --accent-dim: #245A54;
+    --amber: #F5B84E;
+    --danger: #F0616B;
+    --radius: 10px;
+  }
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 15% -10%, #17204a 0%, transparent 45%),
+      radial-gradient(circle at 100% 10%, #101a3a 0%, transparent 40%);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono{ font-family: 'JetBrains Mono', monospace; }
+  .display{ font-family: 'Space Grotesk', sans-serif; }
+
+  .wrap{ max-width: 880px; margin: 0 auto; padding: 28px 18px 80px; }
+
+  header.top{
+    display:flex; align-items:baseline; justify-content:space-between;
+    border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 26px;
+    flex-wrap: wrap; gap: 8px;
+  }
+  header.top .brand{ display:flex; align-items:baseline; gap:10px; }
+  header.top h1{
+    font-family:'Space Grotesk', sans-serif; font-weight:700; font-size: 22px;
+    margin:0; letter-spacing: 0.5px; color: var(--text);
+  }
+  header.top h1 span{ color: var(--accent); }
+  header.top .tag{ color: var(--text-dim); font-size: 12px; letter-spacing: 0.6px; text-transform: uppercase; }
+  .console-link{
+    background:none; border:1px solid var(--line); color: var(--text-dim);
+    font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:0.5px;
+    padding: 7px 12px; border-radius: 999px; cursor:pointer; text-transform:uppercase;
+  }
+  .console-link:hover{ border-color: var(--accent); color: var(--accent); }
+
+  /* --- Signature: circuit node bar --- */
+  .node-panel{
+    background: var(--bg-panel); border:1px solid var(--line); border-radius: var(--radius);
+    padding: 18px 18px 16px; margin-bottom: 26px;
+  }
+  .node-panel .node-head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px; flex-wrap:wrap; gap:6px;}
+  .node-head .label{ font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--text-dim); }
+  .node-head .count{ font-family:'JetBrains Mono', monospace; font-size: 15px; color: var(--accent); }
+  .node-grid{ display:flex; flex-wrap:wrap; gap:5px; }
+  .node{
+    width:11px; height:11px; border-radius:2px; border:1px solid var(--line);
+    background: transparent; transition: background .25s ease, box-shadow .25s ease;
+  }
+  .node.lit{
+    background: var(--accent); border-color: var(--accent);
+    box-shadow: 0 0 6px rgba(79,227,208,0.65);
+  }
+  .node-foot{ margin-top:10px; font-size:12px; color: var(--text-dim); }
+  .node-foot.locked{ color: var(--amber); }
+
+  .panel{
+    background: var(--bg-panel); border:1px solid var(--line); border-radius: var(--radius);
+    padding: 22px; margin-bottom: 20px;
+  }
+  .panel h2{
+    font-family:'Space Grotesk', sans-serif; font-size:15px; margin:0 0 4px;
+    letter-spacing: 0.3px;
+  }
+  .panel .sub{ color: var(--text-dim); font-size: 13px; margin: 0 0 18px; }
+
+  label{ display:block; font-size: 12px; color: var(--text-dim); margin-bottom: 6px; letter-spacing:0.2px; }
+  input[type=text]{
+    width:100%; background: var(--bg-panel-2); border:1px solid var(--line);
+    color: var(--text); padding: 10px 12px; border-radius: 7px; font-size: 14px;
+    font-family: 'Inter', sans-serif;
+  }
+  input[type=text]:focus{ outline:none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,227,208,0.15); }
+  input[type=number]{
+    background: var(--bg-panel-2); border:1px solid var(--line); color:var(--text);
+    padding:8px 10px; border-radius:7px; width: 90px; font-family:'JetBrains Mono', monospace;
+  }
+
+  .field{ margin-bottom: 16px; }
+  .row{ display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+  @media (max-width: 560px){ .row{ grid-template-columns: 1fr; } }
+
+  .skill-row{ display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+  .skill-row .skill-name{ width: 130px; font-size:13px; color: var(--text); flex-shrink:0; }
+  .skill-row input[type=range]{
+    flex:1; accent-color: var(--accent); height: 4px;
+  }
+  .skill-row .skill-val{
+    width: 26px; text-align:center; font-family:'JetBrains Mono', monospace;
+    color: var(--amber); font-size:13px;
+  }
+
+  .pref-grid{ display:grid; grid-template-columns: 24px 1fr; gap: 8px 10px; align-items:center; margin-bottom:8px; }
+  .pref-num{
+    font-family:'JetBrains Mono', monospace; color: var(--text-dim); font-size:12px; text-align:right;
+  }
+
+  button.primary{
+    background: var(--accent); color:#04201C; border:none; font-weight:600;
+    padding: 12px 20px; border-radius: 7px; cursor:pointer; font-size:14px;
+    font-family:'Inter', sans-serif; width:100%; margin-top: 6px;
+  }
+  button.primary:hover{ background:#6BEEDF; }
+  button.primary:disabled{ background: var(--line); color: var(--text-dim); cursor:not-allowed; }
+
+  button.ghost{
+    background:none; border:1px solid var(--line); color: var(--text);
+    padding: 9px 14px; border-radius:7px; cursor:pointer; font-size:13px; font-family:'Inter', sans-serif;
+  }
+  button.ghost:hover{ border-color: var(--accent); color: var(--accent); }
+  button.danger{
+    background:none; border:1px solid var(--danger); color: var(--danger);
+    padding: 9px 14px; border-radius:7px; cursor:pointer; font-size:13px;
+  }
+  button.danger:hover{ background: rgba(240,97,107,0.1); }
+
+  .status-line{ font-size:12px; color: var(--text-dim); margin-top:10px; min-height:16px; }
+  .status-line.ok{ color: var(--accent); }
+  .status-line.err{ color: var(--danger); }
+
+  .confirm-card{
+    border:1px solid var(--accent-dim); background: rgba(79,227,208,0.06);
+    border-radius: var(--radius); padding: 16px 18px; margin-bottom:20px;
+  }
+  .confirm-card .k{ color: var(--text-dim); font-size:12px; }
+  .confirm-card .v{ color: var(--text); font-size:14px; margin-bottom:8px; }
+
+  .team-grid{ display:grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap:14px; margin-top:16px; }
+  .team-card{
+    background: var(--bg-panel-2); border:1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .team-card .team-id{
+    font-family:'JetBrains Mono', monospace; color: var(--accent); font-size:12px; letter-spacing:1px;
+    text-transform:uppercase; margin-bottom:6px;
+  }
+  .team-card .avg{ float:right; color: var(--amber); font-family:'JetBrains Mono', monospace; font-size:12px; }
+  .team-card ul{ list-style:none; margin:8px 0 0; padding:0; }
+  .team-card li{
+    font-size:13px; padding: 4px 0; border-top: 1px dashed var(--line-soft);
+  }
+  .team-card li:first-child{ border-top:none; }
+
+  .overlay{
+    position:fixed; inset:0; background: rgba(4,6,16,0.72);
+    display:flex; align-items:center; justify-content:center; padding:20px; z-index: 50;
+  }
+  .overlay .modal{
+    background: var(--bg-panel); border:1px solid var(--line); border-radius: var(--radius);
+    padding: 26px; max-width: 340px; width:100%;
+  }
+
+  .divider{ border:none; border-top:1px solid var(--line); margin: 20px 0; }
+
+  .admin-actions{ display:flex; flex-wrap:wrap; gap:10px; margin-top: 14px; }
+
+  /* --- Manual override drag-and-drop --- */
+  .override-list{ list-style:none; margin:8px 0 0; padding:0; }
+  .chip{
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+    font-size:13px; padding: 7px 8px; margin-top:4px; border-radius:6px;
+    border: 1px solid transparent; cursor: grab; background: var(--bg-panel);
+    transition: background .15s ease, border-color .15s ease, transform .1s ease;
+  }
+  .chip:active{ cursor: grabbing; }
+  .chip .chip-meta{ color: var(--text-dim); font-size:11px; white-space:nowrap; }
+  .chip.dragging{ opacity: 0.35; }
+  .override-card.drop-hover, .chip.drop-hover{
+    border-color: var(--accent) !important; background: rgba(79,227,208,0.08);
+  }
+  .override-card{ transition: border-color .15s ease; }
+  .override-hint{ font-size:12px; color: var(--text-dim); margin: 4px 0 0; }
+  .unsaved-dot{
+    display:inline-block; width:7px; height:7px; border-radius:50%;
+    background: var(--amber); margin-right:6px; vertical-align:middle;
+  }
+
+  ::selection{ background: var(--accent); color:#04201C; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header class="top">
+    <div class="brand">
+      <h1><span>TEAM SPLIT</span></h1>
+      <span class="tag">Team formation console</span>
+    </div>
+    <h3><span class="tag">Instructor : Athira Sivadasan</span></h3>
+    <button class="console-link" id="adminToggleBtn">Advisor access</button>
+  </header>
+
+  <div class="node-panel">
+    <div class="node-head">
+      <span class="label">Roster fill</span>
+      <span class="count mono" id="nodeCount">0 / 62 online</span>
+    </div>
+    <div class="node-grid" id="nodeGrid"></div>
+    <div class="node-foot" id="nodeFoot">Submit your details below — teams generate automatically once the roster is full.</div>
+  </div>
+
+  <div id="studentArea"></div>
+</div>
+
+<div id="adminOverlayRoot"></div>
+
+<!--
+  This app needs somewhere to store submissions that every student's browser can read/write.
+  We use Firebase Firestore (free tier) since GitHub Pages only serves static files
+  and can't run a backend of its own. See SETUP.md for how to create your own
+  free Firebase project and plug its config into the block below.
+-->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+
+/* ============================================================
+   FIREBASE SETUP — fill this in with your own project's config.
+   See SETUP.md for step-by-step instructions to get these values.
+   ============================================================ */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAtleT_L90a2HkysunqxJ8m3Ob5_yroPUI",
+  authDomain: "class-team-formation.firebaseapp.com",
+  projectId: "class-team-formation",
+  storageBucket: "class-team-formation.firebasestorage.app",
+  messagingSenderId: "976760186968",
+  appId: "1:976760186968:web:a7790f23a705143d11822d"
+};
+
+firebase.initializeApp(FIREBASE_CONFIG);
+const db = firebase.firestore();
+
+/*
+  Drop-in replacement for the old window.storage API, backed by Firestore.
+  Every key/value pair lives as one document in a "kv" collection, with the
+  key stored twice (as the doc ID, and as a field) so we can do prefix
+  lookups like storage.list('students:').
+*/
+const storage = {
+  async get(key){
+    const snap = await db.collection('kv').doc(key).get();
+    if(!snap.exists) throw new Error('Key not found: ' + key);
+    return { key, value: snap.data().value };
+  },
+  async set(key, value){
+    await db.collection('kv').doc(key).set({ key, value, updatedAt: Date.now() });
+    return { key, value };
+  },
+  async delete(key){
+    await db.collection('kv').doc(key).delete();
+    return { key, deleted: true };
+  },
+  async list(prefix){
+    let query = db.collection('kv');
+    if(prefix){
+      const end = prefix.slice(0, -1) + String.fromCharCode(prefix.charCodeAt(prefix.length - 1) + 1);
+      query = query.where('key', '>=', prefix).where('key', '<', end);
+    }
+    const snap = await query.get();
+    return { keys: snap.docs.map(d => d.id), prefix };
+  }
+};
+
+
+const TARGET_DEFAULT = 62;
+const ADMIN_PASSCODE = "advisorAthira";
+const SKILL_LABELS = ["Coding", "Design", "Communication", "Leadership"];
+
+function normalizeKey(str){
+  return (str || "").trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9\-]/g, "");
+}
+function average(arr){ return arr.reduce((a,b)=>a+b,0) / (arr.length || 1); }
+
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shuffle(arr, rng){
+  for(let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+async function safeGet(key, shared){
+  try{ return await storage.get(key); }
+  catch(e){ return null; }
+}
+
+/* ===================== Matching algorithm ===================== */
+function computeTeamSizes(total, baseSize, rng){
+  for(let undersized = 0; undersized < baseSize; undersized++){
+    const remaining = total - undersized * (baseSize - 1);
+    if(remaining >= 0 && remaining % baseSize === 0){
+      const fullTeams = remaining / baseSize;
+      const sizes = [];
+      for(let i=0;i<fullTeams;i++) sizes.push(baseSize);
+      for(let i=0;i<undersized;i++) sizes.push(baseSize - 1);
+      shuffle(sizes, rng);
+      return sizes;
+    }
+  }
+  return [total];
+}
+
+function snakeDraftSeed(studentArr, teamSizes){
+  const ranked = [...studentArr].sort((a,b)=> b.overall - a.overall);
+  const numTeams = teamSizes.length;
+  const teams = Array.from({length: numTeams}, () => []);
+  const capacities = teamSizes.slice();
+  let idxPos = 0, direction = 1;
+  for(const student of ranked){
+    let attempts = 0;
+    while(teams[idxPos].length >= capacities[idxPos]){
+      idxPos += direction; attempts++;
+      if(idxPos === numTeams || idxPos < 0){ direction *= -1; idxPos += direction; }
+      if(attempts > numTeams * 2) break;
+    }
+    teams[idxPos].push(student.key);
+    idxPos += direction;
+    if(idxPos === numTeams || idxPos < 0){ direction *= -1; idxPos += direction; }
+  }
+  return teams;
+}
+
+function preferenceScore(teams, studentsMap){
+  const nameToTeam = {};
+  teams.forEach((team, tIdx) => team.forEach(key => nameToTeam[key] = tIdx));
+  let total = 0;
+  Object.keys(studentsMap).forEach(key => {
+    const info = studentsMap[key];
+    const myTeam = nameToTeam[key];
+    (info.prefKeys || []).forEach((prefKey, rank) => {
+      if(prefKey && nameToTeam[prefKey] !== undefined && nameToTeam[prefKey] === myTeam){
+        total += (5 - rank);
+      }
+    });
+  });
+  return total;
+}
+
+function teamSkillSpread(teams, studentsMap){
+  const avgs = teams.map(team => team.length ? team.reduce((s,k)=>s+studentsMap[k].overall,0)/team.length : 0);
+  const mean = average(avgs);
+  const variance = average(avgs.map(a => (a-mean)**2));
+  return Math.sqrt(variance);
+}
+
+function optimizeTeams(teams, studentsMap, iterations, tolerance, rng){
+  let bestPref = preferenceScore(teams, studentsMap);
+  let baseSpread = teamSkillSpread(teams, studentsMap);
+  for(let i=0;i<iterations;i++){
+    const t1 = Math.floor(rng() * teams.length);
+    let t2 = Math.floor(rng() * teams.length);
+    if(t1 === t2) continue;
+    if(!teams[t1].length || !teams[t2].length) continue;
+    const i1 = Math.floor(rng() * teams[t1].length);
+    const i2 = Math.floor(rng() * teams[t2].length);
+    [teams[t1][i1], teams[t2][i2]] = [teams[t2][i2], teams[t1][i1]];
+    const newPref = preferenceScore(teams, studentsMap);
+    const newSpread = teamSkillSpread(teams, studentsMap);
+    if(newPref > bestPref && newSpread <= baseSpread + tolerance){
+      bestPref = newPref; baseSpread = Math.min(baseSpread, newSpread);
+    } else {
+      [teams[t1][i1], teams[t2][i2]] = [teams[t2][i2], teams[t1][i1]];
+    }
+  }
+  return teams;
+}
+
+async function loadAllStudents(){
+  const listRes = await storage.list('students:');
+  const keys = listRes ? listRes.keys : [];
+  const studentsMap = {};
+  await Promise.all(keys.map(async k => {
+    const res = await safeGet(k, true);
+    if(res){
+      try{ studentsMap[k] = JSON.parse(res.value); } catch(e){}
+    }
+  }));
+  return studentsMap;
+}
+
+function normalize01(val, lo, hi){
+  return hi === lo ? 0.5 : (val - lo) / (hi - lo);
+}
+
+async function generateAndStoreResults(demandWeight = 0.5){
+  const studentsMap = await loadAllStudents();
+  const keys = Object.keys(studentsMap);
+  if(keys.length === 0) return null;
+
+  // Base skill + normalized preference keys
+  keys.forEach(k => {
+    const info = studentsMap[k];
+    info.skillOverall = average(info.skills || [3,3,3,3]);
+    info.prefKeys = (info.prefs || []).map(normalizeKey).filter(pk => pk && pk !== k);
+  });
+
+  // Demand score: how much each person is wanted by others (rank1 pref = 5pts ... rank5 = 1pt)
+  keys.forEach(k => { studentsMap[k].demand = 0; });
+  keys.forEach(k => {
+    const info = studentsMap[k];
+    info.prefKeys.forEach((prefKey, rank) => {
+      if(studentsMap[prefKey]) studentsMap[prefKey].demand += (5 - rank);
+    });
+  });
+
+  // Blend skill + demand into one composite score, normalized 0-1 each first.
+  // This composite is what gets spread gradually across teams via the snake draft,
+  // so no team ends up stacked with all high-skill/high-demand or all low/low people.
+  const skillVals = keys.map(k => studentsMap[k].skillOverall);
+  const demandVals = keys.map(k => studentsMap[k].demand);
+  const skillMin = Math.min(...skillVals), skillMax = Math.max(...skillVals);
+  const demandMin = Math.min(...demandVals), demandMax = Math.max(...demandVals);
+  keys.forEach(k => {
+    const info = studentsMap[k];
+    const skillNorm = normalize01(info.skillOverall, skillMin, skillMax);
+    const demandNorm = normalize01(info.demand, demandMin, demandMax);
+    info.composite = demandWeight * demandNorm + (1 - demandWeight) * skillNorm;
+    info.overall = info.composite; // used as the ranking signal for draft/optimize
+  });
+
+  const studentArr = keys.map(k => ({ key: k, overall: studentsMap[k].overall }));
+
+  const rng = mulberry32(1234);
+  const teamSizes = computeTeamSizes(studentArr.length, 4, rng);
+  let teams = snakeDraftSeed(studentArr, teamSizes);
+  teams = optimizeTeams(teams, studentsMap, 9000, 0.6, rng);
+
+  const resultPayload = teams.map((team, idx) => ({
+    teamNumber: idx + 1,
+    members: team.map(k => ({
+      key: k,
+      name: studentsMap[k].name,
+      skill: +studentsMap[k].skillOverall.toFixed(2),
+      demand: studentsMap[k].demand,
+      prefKeys: studentsMap[k].prefKeys
+    })),
+    avgSkill: +(average(team.map(k => studentsMap[k].skillOverall))).toFixed(2),
+    avgDemand: +(average(team.map(k => studentsMap[k].demand))).toFixed(1)
+  })).sort((a,b) => b.members.length - a.members.length || a.teamNumber - b.teamNumber);
+
+  await storage.set('results:teams', JSON.stringify(resultPayload));
+  await storage.set('results:generated', 'true');
+  await storage.set('results:generatedAt', new Date().toISOString());
+  return resultPayload;
+}
+
+/* ===================== State ===================== */
+let currentTarget = TARGET_DEFAULT;
+let isLocked = false;
+let isGenerated = false;
+let mySubmission = null; // {name, skills, prefs}
+let myKey = null;
+
+/* ===================== Rendering: node bar ===================== */
+async function refreshNodeBar(){
+  const targetRes = await safeGet('config:target', true);
+  currentTarget = targetRes ? parseInt(targetRes.value, 10) : TARGET_DEFAULT;
+  if(!currentTarget || isNaN(currentTarget)) currentTarget = TARGET_DEFAULT;
+
+  const lockedRes = await safeGet('results:locked', true);
+  isLocked = !!(lockedRes && lockedRes.value === 'true');
+
+  const genRes = await safeGet('results:generated', true);
+  isGenerated = !!(genRes && genRes.value === 'true');
+
+  const listRes = await storage.list('students:');
+  const count = listRes ? listRes.keys.length : 0;
+
+  const grid = document.getElementById('nodeGrid');
+  grid.innerHTML = '';
+  for(let i=0;i<currentTarget;i++){
+    const n = document.createElement('div');
+    n.className = 'node' + (i < count ? ' lit' : '');
+    grid.appendChild(n);
+  }
+  document.getElementById('nodeCount').textContent = `${count} / ${currentTarget} online`;
+
+  const foot = document.getElementById('nodeFoot');
+  if(isLocked){
+    foot.textContent = 'Teams have been finalized by the advisor. Submissions are closed.';
+    foot.classList.add('locked');
+  } else if(isGenerated){
+    foot.textContent = 'Roster complete — teams have been generated and are pending advisor release.';
+    foot.classList.remove('locked');
+  } else {
+    foot.textContent = 'Submit your details below — teams generate automatically once the roster is full.';
+    foot.classList.remove('locked');
+  }
+  return { count, target: currentTarget };
+}
+
+/* ===================== Rendering: student form ===================== */
+function renderStudentArea(){
+  const area = document.getElementById('studentArea');
+  area.innerHTML = `
+    <div class="panel">
+      <h2>Find your entry</h2>
+      <p class="sub">Already submitted? Type your name exactly as before and load it to make edits.</p>
+      <div class="row">
+        <div class="field">
+          <label for="nameInput">Full name</label>
+          <input type="text" id="nameInput" placeholder="e.g. Ananya Sharma" />
+        </div>
+        <div class="field" style="display:flex; align-items:flex-end;">
+          <button class="ghost" id="loadBtn" style="width:100%;">Load my entry</button>
+        </div>
+      </div>
+      <div class="status-line" id="loadStatus"></div>
+    </div>
+
+    <div class="panel" id="formPanel">
+      <h2>Skill self-rating</h2>
+      <p class="sub">Rate yourself 1 (developing) – 5 (strong) on each. This balances ability across every team.</p>
+      <div id="skillRows"></div>
+
+      <hr class="divider" />
+
+      <h2>Preferred teammates</h2>
+      <p class="sub">List up to 5 classmates you'd like to work with, ranked highest first. Optional — leave blank if none.</p>
+      <div id="prefRows"></div>
+
+      <button class="primary" id="submitBtn">Lock in submission</button>
+      <div class="status-line" id="submitStatus"></div>
+    </div>
+  `;
+
+  const skillRows = document.getElementById('skillRows');
+  SKILL_LABELS.forEach((label, i) => {
+    const row = document.createElement('div');
+    row.className = 'skill-row';
+    row.innerHTML = `
+      <span class="skill-name">${label}</span>
+      <input type="range" min="1" max="5" step="1" value="3" id="skill_${i}" />
+      <span class="skill-val mono" id="skillVal_${i}">3</span>
+    `;
+    skillRows.appendChild(row);
+  });
+  SKILL_LABELS.forEach((_, i) => {
+    const slider = document.getElementById(`skill_${i}`);
+    const val = document.getElementById(`skillVal_${i}`);
+    slider.addEventListener('input', () => val.textContent = slider.value);
+  });
+
+  const prefRows = document.getElementById('prefRows');
+  for(let i=0;i<5;i++){
+    const row = document.createElement('div');
+    row.className = 'pref-grid';
+    row.innerHTML = `
+      <span class="pref-num mono">${i+1}.</span>
+      <input type="text" id="pref_${i}" placeholder="Classmate's full name" />
+    `;
+    prefRows.appendChild(row);
+  }
+
+  document.getElementById('loadBtn').addEventListener('click', handleLoad);
+  document.getElementById('submitBtn').addEventListener('click', handleSubmit);
+
+  applyLockState();
+}
+
+function applyLockState(){
+  const submitBtn = document.getElementById('submitBtn');
+  if(!submitBtn) return;
+  if(isLocked){
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submissions closed';
+  }
+}
+
+async function handleLoad(){
+  const nameInput = document.getElementById('nameInput');
+  const status = document.getElementById('loadStatus');
+  const name = nameInput.value.trim();
+  if(!name){ status.textContent = 'Enter your name first.'; status.className='status-line err'; return; }
+  status.textContent = 'Looking up entry…'; status.className = 'status-line';
+  const key = 'students:' + normalizeKey(name);
+  const res = await safeGet(key, true);
+  if(!res){
+    status.textContent = 'No existing entry found — fill out the form below to submit for the first time.';
+    status.className = 'status-line';
+    myKey = key;
+    return;
+  }
+  try{
+    const data = JSON.parse(res.value);
+    myKey = key;
+    mySubmission = data;
+    (data.skills || []).forEach((v,i) => {
+      const slider = document.getElementById(`skill_${i}`);
+      const val = document.getElementById(`skillVal_${i}`);
+      if(slider){ slider.value = v; val.textContent = v; }
+    });
+    (data.prefs || []).forEach((v,i) => {
+      const input = document.getElementById(`pref_${i}`);
+      if(input) input.value = v;
+    });
+    status.textContent = 'Entry loaded. Edit and re-submit to update it.';
+    status.className = 'status-line ok';
+  }catch(e){
+    status.textContent = 'Could not read that entry.';
+    status.className = 'status-line err';
+  }
+}
+
+async function handleSubmit(){
+  if(isLocked) return;
+  const status = document.getElementById('submitStatus');
+  const nameInput = document.getElementById('nameInput');
+  const name = nameInput.value.trim();
+  if(!name){ status.textContent = 'Enter your name in the field above first.'; status.className = 'status-line err'; return; }
+
+  const skills = SKILL_LABELS.map((_, i) => parseInt(document.getElementById(`skill_${i}`).value, 10));
+  const prefs = [];
+  for(let i=0;i<5;i++){
+    const v = document.getElementById(`pref_${i}`).value.trim();
+    if(v) prefs.push(v);
+  }
+
+  const submitBtn = document.getElementById('submitBtn');
+  submitBtn.disabled = true; submitBtn.textContent = 'Saving…';
+  status.textContent = ''; status.className = 'status-line';
+
+  try{
+    const key = 'students:' + normalizeKey(name);
+    const payload = { name, skills, prefs };
+    const result = await storage.set(key, JSON.stringify(payload));
+    if(!result){ throw new Error('Storage returned no result'); }
+
+    status.textContent = 'Submission saved.';
+    status.className = 'status-line ok';
+
+    // Auto-generate check
+    const targetRes = await safeGet('config:target', true);
+    const target = targetRes ? parseInt(targetRes.value,10) : TARGET_DEFAULT;
+    const listRes = await storage.list('students:');
+    const count = listRes ? listRes.keys.length : 0;
+    const genRes = await safeGet('results:generated', true);
+    const alreadyGenerated = genRes && genRes.value === 'true';
+    const lockedRes = await safeGet('results:locked', true);
+    const nowLocked = lockedRes && lockedRes.value === 'true';
+
+    if(count >= target && !alreadyGenerated && !nowLocked){
+      status.textContent = 'Submission saved. Roster is full — generating teams…';
+      await generateAndStoreResults();
+      status.textContent = 'Submission saved. Teams have been generated for the advisor to review.';
+    }
+  }catch(e){
+    status.textContent = 'Something went wrong saving your entry. Please try again.';
+    status.className = 'status-line err';
+  }finally{
+    submitBtn.disabled = isLocked;
+    submitBtn.textContent = isLocked ? 'Submissions closed' : 'Lock in submission';
+    refreshNodeBar();
+  }
+}
+
+/* ===================== Admin overlay ===================== */
+let adminMode = 'view'; // 'view' | 'edit'
+let workingTeams = null; // deep-cloned copy being edited
+let dragSource = null;
+
+function cloneTeams(teams){ return JSON.parse(JSON.stringify(teams)); }
+
+function computeTeamStats(team){
+  if(!team.members.length) return { avgSkill: 0, avgDemand: 0 };
+  return {
+    avgSkill: +(average(team.members.map(m => m.skill))).toFixed(2),
+    avgDemand: +(average(team.members.map(m => m.demand))).toFixed(1)
+  };
+}
+
+function countPrefMatches(team){
+  const keysInTeam = team.members.map(m => m.key);
+  return team.members.map(m => (m.prefKeys || []).filter(pk => keysInTeam.includes(pk)).length);
+}
+
+function buildOverrideDOM(){
+  const container = document.getElementById('overrideContainer');
+  if(!container) return;
+  container.innerHTML = '';
+  const grid = document.createElement('div');
+  grid.className = 'team-grid';
+
+  workingTeams.forEach((team, tIdx) => {
+    const stats = computeTeamStats(team);
+    const matches = countPrefMatches(team);
+
+    const card = document.createElement('div');
+    card.className = 'team-card override-card';
+    card.dataset.teamIdx = tIdx;
+
+    const header = document.createElement('div');
+    header.className = 'team-id';
+    header.innerHTML = `TEAM ${String(tIdx + 1).padStart(2,'0')}<span class="avg">skill ${stats.avgSkill} · demand ${stats.avgDemand}</span>`;
+    card.appendChild(header);
+
+    const list = document.createElement('ul');
+    list.className = 'override-list';
+    team.members.forEach((m, mIdx) => {
+      const li = document.createElement('li');
+      li.className = 'chip';
+      li.draggable = true;
+      li.dataset.teamIdx = tIdx;
+      li.dataset.memberIdx = mIdx;
+      const heart = matches[mIdx] > 0 ? `♥${matches[mIdx]}` : '';
+      li.innerHTML = `<span>${m.name}</span><span class="chip-meta mono">S${m.skill} ${heart}</span>`;
+      li.addEventListener('dragstart', onChipDragStart);
+      li.addEventListener('dragover', onChipDragOver);
+      li.addEventListener('dragleave', onChipDragLeave);
+      li.addEventListener('drop', onChipDrop);
+      li.addEventListener('dragend', onChipDragEnd);
+      list.appendChild(li);
+    });
+    card.appendChild(list);
+    grid.appendChild(card);
+  });
+
+  container.appendChild(grid);
+}
+
+function onChipDragStart(e){
+  dragSource = { teamIdx: +e.currentTarget.dataset.teamIdx, memberIdx: +e.currentTarget.dataset.memberIdx };
+  e.currentTarget.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+}
+function onChipDragOver(e){
+  e.preventDefault();
+  e.currentTarget.classList.add('drop-hover');
+}
+function onChipDragLeave(e){
+  e.currentTarget.classList.remove('drop-hover');
+}
+function onChipDragEnd(e){
+  document.querySelectorAll('.chip.dragging, .drop-hover').forEach(el => {
+    el.classList.remove('dragging'); el.classList.remove('drop-hover');
+  });
+}
+function onChipDrop(e){
+  e.preventDefault();
+  e.currentTarget.classList.remove('drop-hover');
+  const target = { teamIdx: +e.currentTarget.dataset.teamIdx, memberIdx: +e.currentTarget.dataset.memberIdx };
+  if(!dragSource) return;
+  if(dragSource.teamIdx === target.teamIdx && dragSource.memberIdx === target.memberIdx){ dragSource = null; return; }
+
+  const a = workingTeams[dragSource.teamIdx].members[dragSource.memberIdx];
+  const b = workingTeams[target.teamIdx].members[target.memberIdx];
+  workingTeams[dragSource.teamIdx].members[dragSource.memberIdx] = b;
+  workingTeams[target.teamIdx].members[target.memberIdx] = a;
+  dragSource = null;
+
+  buildOverrideDOM();
+  markOverrideUnsaved(true);
+}
+
+function markOverrideUnsaved(unsaved){
+  const btn = document.getElementById('saveOverrideBtn');
+  if(!btn) return;
+  btn.innerHTML = unsaved ? '<span class="unsaved-dot"></span>Save changes' : 'Save changes';
+}
+
+function renderAdminGate(){
+  const root = document.getElementById('adminOverlayRoot');
+  root.innerHTML = `
+    <div class="overlay" id="gateOverlay">
+      <div class="modal">
+        <h2 class="display" style="margin-top:0;">Advisor access</h2>
+        <p class="sub" style="margin-top:-6px;">Enter the console passcode.</p>
+        <input type="text" id="passInput" placeholder="Passcode" style="margin-bottom:10px;" />
+        <div class="status-line err" id="gateStatus"></div>
+        <div style="display:flex; gap:10px; margin-top:10px;">
+          <button class="ghost" id="gateCancel" style="flex:1;">Cancel</button>
+          <button class="primary" id="gateEnter" style="flex:1; margin-top:0;">Enter</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('gateCancel').addEventListener('click', () => root.innerHTML = '');
+  document.getElementById('gateEnter').addEventListener('click', () => {
+    const val = document.getElementById('passInput').value;
+    if(val === ADMIN_PASSCODE){
+      renderAdminPanel();
+    } else {
+      document.getElementById('gateStatus').textContent = 'Incorrect passcode.';
+    }
+  });
+}
+
+async function renderAdminPanel(){
+  const root = document.getElementById('adminOverlayRoot');
+  const targetRes = await safeGet('config:target', true);
+  const target = targetRes ? parseInt(targetRes.value, 10) : TARGET_DEFAULT;
+  const listRes = await storage.list('students:');
+  const count = listRes ? listRes.keys.length : 0;
+  const genRes = await safeGet('results:generated', true);
+  const generated = genRes && genRes.value === 'true';
+  const lockedRes = await safeGet('results:locked', true);
+  const locked = lockedRes && lockedRes.value === 'true';
+
+  let teams = [];
+  if(generated){
+    const teamsRes = await safeGet('results:teams', true);
+    if(teamsRes){ try{ teams = JSON.parse(teamsRes.value); }catch(e){} }
+  }
+
+  root.innerHTML = `
+    <div class="overlay" id="adminOverlay">
+      <div class="modal" style="max-width:720px; max-height:85vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:baseline;">
+          <h2 class="display" style="margin-top:0;">Advisor console</h2>
+          <button class="ghost" id="adminClose">Close</button>
+        </div>
+
+        <div class="confirm-card">
+          <div class="k">ROSTER</div>
+          <div class="v">${count} submitted / target <span id="targetDisplay">${target}</span></div>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <input type="number" id="targetInput" value="${target}" min="1" />
+            <button class="ghost" id="saveTargetBtn">Update target</button>
+          </div>
+        </div>
+
+        <div class="admin-actions">
+          <button class="ghost" id="runNowBtn">Run matching now</button>
+          <button class="ghost" id="${locked ? 'unlockBtn' : 'lockBtn'}">${locked ? 'Unlock submissions' : 'Lock teams'}</button>
+          <button class="ghost" id="csvBtn" ${teams.length ? '' : 'disabled'}>Download CSV</button>
+          <button class="ghost" id="overrideToggleBtn" ${teams.length ? '' : 'disabled'}>${adminMode === 'edit' ? 'Done editing' : 'Manual override'}</button>
+          <button class="danger" id="resetBtn">Reset all data</button>
+        </div>
+        <div class="status-line" id="adminStatus"></div>
+
+        <hr class="divider" />
+        <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px;">
+          <h2 class="display" style="margin:0;">${adminMode === 'edit' ? 'Manual override' : 'Generated teams'}</h2>
+          ${adminMode === 'edit' ? `
+            <div style="display:flex; gap:8px;">
+              <button class="ghost" id="discardOverrideBtn">Discard</button>
+              <button class="primary" id="saveOverrideBtn" style="width:auto; margin-top:0;">Save changes</button>
+            </div>
+          ` : ''}
+        </div>
+        ${adminMode === 'edit' ? '<p class="override-hint">Drag a name onto another name to swap the two between teams. Stats update live as you drag.</p>' : ''}
+        ${teams.length === 0 ? '<p class="sub">No teams generated yet.</p>' : ''}
+        ${adminMode === 'edit' ? '<div id="overrideContainer"></div>' : (teams.length ? `
+          <div class="team-grid">
+            ${teams.map(t => `
+              <div class="team-card">
+                <div class="team-id">TEAM ${String(t.teamNumber).padStart(2,'0')}<span class="avg">skill ${t.avgSkill} · demand ${t.avgDemand}</span></div>
+                <ul>${t.members.map(m => `<li>${m.name}</li>`).join('')}</ul>
+              </div>
+            `).join('')}
+          </div>
+        ` : '')}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('adminClose').addEventListener('click', () => {
+    adminMode = 'view'; workingTeams = null;
+    root.innerHTML = '';
+  });
+  document.getElementById('saveTargetBtn').addEventListener('click', async () => {
+    const v = parseInt(document.getElementById('targetInput').value, 10);
+    if(!v || v < 4){ setAdminStatus('Enter a valid target size.', true); return; }
+    await storage.set('config:target', String(v));
+    setAdminStatus('Target updated.', false);
+    refreshNodeBar();
+    renderAdminPanel();
+  });
+  document.getElementById('runNowBtn').addEventListener('click', async () => {
+    setAdminStatus('Running matching algorithm…', false);
+    await generateAndStoreResults();
+    setAdminStatus('Teams generated.', false);
+    refreshNodeBar();
+    renderAdminPanel();
+  });
+  const lockBtn = document.getElementById('lockBtn');
+  if(lockBtn) lockBtn.addEventListener('click', async () => {
+    await storage.set('results:locked', 'true');
+    setAdminStatus('Teams locked. Student submissions are now closed.', false);
+    refreshNodeBar();
+    renderAdminPanel();
+  });
+  const unlockBtn = document.getElementById('unlockBtn');
+  if(unlockBtn) unlockBtn.addEventListener('click', async () => {
+    await storage.set('results:locked', 'false');
+    setAdminStatus('Submissions reopened.', false);
+    refreshNodeBar();
+    renderAdminPanel();
+  });
+  document.getElementById('csvBtn').addEventListener('click', () => downloadCSV(teams));
+
+  const overrideToggleBtn = document.getElementById('overrideToggleBtn');
+  if(overrideToggleBtn) overrideToggleBtn.addEventListener('click', () => {
+    if(adminMode === 'view'){
+      adminMode = 'edit';
+      workingTeams = cloneTeams(teams);
+    } else {
+      adminMode = 'view';
+      workingTeams = null;
+    }
+    renderAdminPanel();
+  });
+
+  const saveOverrideBtn = document.getElementById('saveOverrideBtn');
+  if(saveOverrideBtn) saveOverrideBtn.addEventListener('click', async () => {
+    const recomputed = workingTeams.map(team => {
+      const stats = computeTeamStats(team);
+      return { ...team, avgSkill: stats.avgSkill, avgDemand: stats.avgDemand };
+    });
+    await storage.set('results:teams', JSON.stringify(recomputed));
+    setAdminStatus('Manual changes saved.', false);
+    markOverrideUnsaved(false);
+    renderAdminPanel();
+  });
+
+  const discardOverrideBtn = document.getElementById('discardOverrideBtn');
+  if(discardOverrideBtn) discardOverrideBtn.addEventListener('click', () => {
+    workingTeams = cloneTeams(teams);
+    buildOverrideDOM();
+    markOverrideUnsaved(false);
+    setAdminStatus('Changes discarded.', false);
+  });
+
+  if(adminMode === 'edit'){
+    if(!workingTeams) workingTeams = cloneTeams(teams);
+    buildOverrideDOM();
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', async () => {
+    if(!confirm('This permanently deletes every submission and generated result. Continue?')) return;
+    const listRes = await storage.list('students:');
+    const keys = listRes ? listRes.keys : [];
+    await Promise.all(keys.map(k => storage.delete(k).catch(()=>{})));
+    await storage.delete('results:teams').catch(()=>{});
+    await storage.delete('results:generated').catch(()=>{});
+    await storage.delete('results:locked').catch(()=>{});
+    adminMode = 'view'; workingTeams = null;
+    setAdminStatus('All data reset.', false);
+    refreshNodeBar();
+    renderAdminPanel();
+  });
+
+  function setAdminStatus(msg, isErr){
+    const el = document.getElementById('adminStatus');
+    el.textContent = msg;
+    el.className = 'status-line ' + (isErr ? 'err' : 'ok');
+  }
+}
+
+function downloadCSV(teams){
+  let csv = 'team_number,member_name,skill_score,demand_score,team_avg_skill,team_avg_demand\n';
+  teams.forEach(t => t.members.forEach(m => {
+    csv += `${t.teamNumber},"${m.name.replace(/"/g,'""')}",${m.skill},${m.demand},${t.avgSkill},${t.avgDemand}\n`;
+  }));
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'team_assignments.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('adminToggleBtn').addEventListener('click', renderAdminGate);
+
+/* ===================== Init ===================== */
+(async function init(){
+  renderStudentArea();
+  await refreshNodeBar();
+})();
+</script>
+</body>
+</html>
